@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chem</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Inter", "Segoe UI", sans-serif;
+            background: #0d0d0f;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #9a9a9a;
+            font-size: 1em;
+        }
+
+        .progress {
+            background: #1a1a1f;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #2c2c2e;
+        }
+
+        .category-filter {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .category-btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: #141416;
+            color: #fff;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .category-btn:hover {
+            background: #222227;
+            border-color: #555;
+        }
+
+        .category-btn.active {
+            background: #fff;
+            color: #000;
+            font-weight: 600;
+        }
+
+        .card-container {
+            perspective: 1200px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            width: 100%;
+            height: 380px;
+            border-radius: 12px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #141416;
+            border-radius: 12px;
+            border: 1px solid #333;
+            padding: 35px;
+            backface-visibility: hidden;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: #1a1a1f;
+        }
+
+        .card-number {
+            position: absolute;
+            top: 18px;
+            left: 20px;
+            font-size: 1.1em;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .card-content {
+            font-size: 2.1em;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .hint {
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #777;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button {
+            padding: 14px 28px;
+            font-size: 1em;
+            border-radius: 6px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            letter-spacing: 0.4px;
+        }
+
+        .btn-primary {
+            background: #fff;
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: #e6e6e6;
+        }
+
+        .btn-secondary {
+            background: #141416;
+            color: #fff;
+            border: 1px solid #444;
+        }
+
+        .btn-secondary:hover {
+            background: #222227;
+        }
+
+        @media (max-width: 600px) {
+            .card {
+                height: 320px;
+            }
+
+            .card-content {
+                font-size: 1.6em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Chemistry Formula Flashcards</h1>
+            <p>Study • Memorize</p>
+        </div>
+
+        <div class="category-filter">
+            <button class="category-btn active" onclick="filterCategory('all')">All</button>
+            <button class="category-btn" onclick="filterCategory('acid-base')">Acid-Base</button>
+            <button class="category-btn" onclick="filterCategory('mineral')">Minerals</button>
+            <button class="category-btn" onclick="filterCategory('organic')">Organic</button>
+        </div>
+
+        <div class="progress">
+            Card <span id="current">1</span> / <span id="total">0</span>
+        </div>
+
+        <div class="card-container">
+            <div class="card" id="flashcard" onclick="flipCard()">
+                <div class="card-face card-front">
+                    <div class="card-number" id="cardNumber">1</div>
+                    <div class="card-content" id="question"></div>
+                    <div class="hint">Tap to reveal formula</div>
+                </div>
+                <div class="card-face card-back">
+                    <div class="card-number" id="cardNumberBack">1</div>
+                    <div class="card-content" id="answer"></div>
+                    <div class="hint">Tap to go back</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-secondary" onclick="previousCard()">← Previous</button>
+            <button class="btn-primary" onclick="shuffleCards()">Shuffle</button>
+            <button class="btn-secondary" onclick="nextCard()">Next →</button>
+        </div>
+    </div>
+
+    <script>
+        const cards = [
+            {name: "হাইড্রোক্লোরিক অ্যাসিড", formula: "HCl", category: "acid-base"},
+            {name: "মিথেন", formula: "CH₄", category: "organic"},
+            {name: "ক্যালসিয়াম অক্সাইড (চুন)", formula: "CaO", category: "acid-base"},
+            {name: "ক্যালসিয়াম হাইড্রোক্সাইড", formula: "Ca(OH)₂", category: "acid-base"},
+            {name: "ক্যালসিয়াম কার্বনেট", formula: "CaCO₃", category: "mineral"},
+            {name: "মিথাইল ক্লোরাইড", formula: "CH₃Cl", category: "organic"},
+            {name: "জিঙ্ক সালফেট", formula: "ZnSO₄", category: "acid-base"},
+            {name: "গ্লুকোজ", formula: "C₆H₁₂O₆", category: "organic"},
+            {name: "কার্বনিক অ্যাসিড", formula: "H₂CO₃", category: "acid-base"},
+            {name: "সালফিউরিক অ্যাসিড", formula: "H₂SO₄", category: "acid-base"},
+            {name: "নাইট্রিক অ্যাসিড", formula: "HNO₃", category: "acid-base"},
+            {name: "ওজোন", formula: "O₃", category: "other"},
+            {name: "ইথানল / ইথাইল অ্যালকোহল", formula: "CH₃–CH₂–OH", category: "organic"},
+            {name: "কপার সালফেট", formula: "CuSO₄", category: "acid-base"},
+            {name: "এসিটিক অ্যাসিড (ভিনেগার)", formula: "CH₃COOH", category: "organic"},
+            {name: "হাইপোক্লোরাস অ্যাসিড", formula: "HOCl", category: "acid-base"},
+            {name: "অ্যালুমিনিয়াম অক্সাইড", formula: "Al₂O₃", category: "mineral"},
+            {name: "সিলভার নাইট্রেট", formula: "AgNO₃", category: "acid-base"},
+            {name: "ম্যাঙ্গানিজ ডাই–অক্সাইড", formula: "MnO₂", category: "mineral"},
+            {name: "অ্যামোনিয়াম ক্লোরাইড", formula: "NH₄Cl", category: "acid-base"},
+            {name: "জিঙ্ক ক্লোরাইড", formula: "ZnCl₂", category: "acid-base"},
+            {name: "অ্যামোনিয়া গ্যাস", formula: "NH₃", category: "acid-base"},
+            {name: "সিসার ডাই–অক্সাইড", formula: "PbO₂", category: "mineral"},
+            {name: "অ্যামোনিয়াম সালফেট", formula: "(NH₄)₂SO₄", category: "acid-base"},
+            {name: "অ্যালুমিনিয়াম নাইট্রেট", formula: "Al(NO₃)₃", category: "acid-base"},
+            {name: "কপার অক্সাইড", formula: "CuO", category: "mineral"},
+            {name: "কপার (II) নাইট্রেট", formula: "Cu(NO₃)₂", category: "acid-base"},
+            {name: "ক্যালসিয়াম নাইট্রেট", formula: "Ca(NO₃)₂", category: "acid-base"},
+            {name: "ক্যালসিয়াম বাই–কার্বনেট", formula: "Ca(HCO₃)₂", category: "acid-base"},
+            {name: "জিঙ্ক নাইট্রেট", formula: "Zn(NO₃)₂", category: "acid-base"},
+            {name: "সোডিয়াম হাইপোক্লোরাইট", formula: "NaOCl", category: "acid-base"},
+            {name: "সোডিয়াম অ্যাসিটেট", formula: "CH₃COONa", category: "organic"},
+            {name: "সোডিয়াম অক্সাইড", formula: "Na₂O", category: "acid-base"},
+            {name: "ফিটকিরি (পটাশ অ্যালাম)", formula: "Al₂(SO₄)₃·K₂SO₄·24H₂O", category: "mineral"},
+            {name: "ফেরাস হাইড্রোক্সাইড", formula: "Fe(OH)₂", category: "acid-base"},
+            {name: "ফেরিক অক্সাইড", formula: "Fe₂O₃", category: "mineral"},
+            {name: "ম্যাগনেসিয়াম হাইড্রোক্সাইড", formula: "Mg(OH)₂", category: "acid-base"},
+            {name: "অ্যালুমিনিয়াম হাইড্রোক্সাইড", formula: "Al(OH)₃", category: "acid-base"},
+            {name: "আয়রন পাইরাইট", formula: "FeS₂", category: "mineral"},
+            {name: "অ্যালুমিনিয়াম হাইড্রেট", formula: "Al₂O₃·nH₂O", category: "mineral"},
+            {name: "বক্সাইট", formula: "Al₂O₃·2H₂O", category: "mineral"},
+            {name: "বাথ গ্যাস", formula: "H₂S", category: "other"},
+            {name: "কপার গ্লান্স", formula: "Cu₂S", category: "mineral"},
+            {name: "কপার পাইরাইট", formula: "CuFeS₂", category: "mineral"},
+            {name: "ক্যালসিয়াম কার্বাইড", formula: "CaC₂", category: "mineral"},
+            {name: "জিঙ্ক কার্বনেট", formula: "ZnCO₃", category: "mineral"},
+            {name: "ক্রায়োলাইট", formula: "Na₃AlF₆", category: "mineral"},
+            {name: "ক্রোমাইট", formula: "FeO·Cr₂O₃", category: "mineral"},
+            {name: "গ্যালেনা", formula: "PbS", category: "mineral"},
+            {name: "জিঙ্ক অক্সাইড", formula: "ZnO", category: "mineral"},
+            {name: "জিঙ্ক ব্লেন্ড", formula: "ZnS", category: "mineral"},
+            {name: "রুটাইল", formula: "TiO₂", category: "mineral"},
+            {name: "ফেরিক হাইড্রোক্সাইড", formula: "Fe(OH)₃", category: "acid-base"},
+            {name: "ম্যাগনেটাইট", formula: "Fe₃O₄", category: "mineral"},
+            {name: "সিনাবার", formula: "HgS", category: "mineral"},
+            {name: "কার্বন ডাই–অক্সাইড", formula: "CO₂", category: "other"},
+            {name: "ক্যালসিয়াম ক্লোরাইড", formula: "CaCl₂", category: "acid-base"},
+            {name: "ফরমিক অ্যাসিড (অ্যান্টস অ্যাসিড)", formula: "HCOOH", category: "organic"},
+            {name: "ইথাইল অ্যালকোহল", formula: "C₂H₅OH", category: "organic"},
+            {name: "ইথাইল এসিটেট", formula: "CH₃CH₂–O–CO–CH₃", category: "organic"},
+            {name: "আয়রন সালফেট", formula: "FeSO₄", category: "acid-base"},
+            {name: "পটাশিয়াম কার্বনেট", formula: "K₂CO₃", category: "acid-base"},
+            {name: "লিথিয়াম অ্যালুমিনিয়াম হাইড্রাইড", formula: "LiAlH₄", category: "other"},
+            {name: "লিথিয়াম ক্লোরাইড", formula: "LiCl", category: "acid-base"},
+            {name: "পটাশিয়াম পারঅক্সাইড", formula: "K₂O₂", category: "other"},
+            {name: "পটাশিয়াম ডাইক্রোমেট", formula: "K₂Cr₂O₇", category: "other"},
+            {name: "ফসফরাস ট্রাইক্লোরাইড", formula: "PCl₃", category: "other"},
+            {name: "ফসফরাস পেন্টাক্লোরাইড", formula: "PCl₅", category: "other"},
+            {name: "ফেরাস ক্লোরাইড", formula: "FeCl₂", category: "acid-base"},
+            {name: "ফেরিক ক্লোরাইড", formula: "FeCl₃", category: "acid-base"},
+            {name: "সোডিয়াম সালফেট", formula: "Na₂SO₄", category: "acid-base"},
+            {name: "বেরিয়াম ক্লোরাইড", formula: "BaCl₂", category: "acid-base"},
+            {name: "সোডিয়াম নাইট্রাইট", formula: "NaNO₂", category: "acid-base"},
+            {name: "সিলিকন টেট্রাক্লোরাইড", formula: "SiCl₄", category: "other"},
+            {name: "ব্লু ভিট্রিয়ল", formula: "CuSO₄·5H₂O", category: "mineral"},
+            {name: "অ্যালুমিনিয়াম ক্লোরাইড", formula: "AlCl₃", category: "acid-base"},
+            {name: "পলিথিন / পলিইথিলিন", formula: "(–CH₂–CH₂–)ₙ", category: "organic"},
+            {name: "ইথিলিন", formula: "C₂H₄", category: "organic"},
+            {name: "অ্যামোনিয়াম সায়ানেট", formula: "NH₄CNO", category: "other"},
+            {name: "ইউরিয়া", formula: "NH₂–CO–NH₂", category: "organic"},
+            {name: "হেমাটাইট", formula: "Fe₂O₃", category: "mineral"},
+            {name: "বক্সাইট (আকরিক)", formula: "Al₂O₃", category: "mineral"},
+            {name: "কোয়ার্টজ (বালু)", formula: "SiO₂", category: "mineral"},
+            {name: "সিলভার নাইট্রেট (নুনাফর্ক)", formula: "AgNO₃", category: "acid-base"},
+            {name: "সোডা অ্যাশ", formula: "Na₂CO₃", category: "acid-base"},
+            {name: "লিমোনাইট", formula: "Fe₂O₃·nH₂O", category: "mineral"}
+        ];
+
+        let currentIndex = 0;
+        let filteredCards = [];
+        let isFlipped = false;
+
+        function updateCard() {
+            if (!filteredCards.length) return;
+
+            const card = filteredCards[currentIndex];
+            document.getElementById("question").textContent = card.name;
+            document.getElementById("answer").textContent = card.formula;
+            document.getElementById("cardNumber").textContent = currentIndex + 1;
+            document.getElementById("cardNumberBack").textContent = currentIndex + 1;
+            document.getElementById("current").textContent = currentIndex + 1;
+            document.getElementById("total").textContent = filteredCards.length;
+
+            const flashcard = document.getElementById("flashcard");
+            flashcard.classList.remove("flipped");
+            isFlipped = false;
+        }
+
+        function flipCard() {
+            const flashcard = document.getElementById("flashcard");
+            flashcard.classList.toggle("flipped");
+            isFlipped = !isFlipped;
+        }
+
+        function nextCard() {
+            currentIndex = (currentIndex + 1) % filteredCards.length;
+            updateCard();
+        }
+
+        function previousCard() {
+            currentIndex = (currentIndex - 1 + filteredCards.length) % filteredCards.length;
+            updateCard();
+        }
+
+        function shuffleCards() {
+            for (let i = filteredCards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [filteredCards[i], filteredCards[j]] = [filteredCards[j], filteredCards[i]];
+            }
+            currentIndex = 0;
+            updateCard();
+        }
+
+        function filterCategory(category) {
+            document.querySelectorAll(".category-btn").forEach((btn) => btn.classList.remove("active"));
+            event.target.classList.add("active");
+
+            filteredCards = category === "all" ? [...cards] : cards.filter((c) => c.category === category);
+
+            currentIndex = 0;
+            updateCard();
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowRight") nextCard();
+            if (e.key === "ArrowLeft") previousCard();
+            if (e.key === "Enter") flipCard();
+        });
+
+        filteredCards = [...cards];
+        updateCard();
+    </script>
+</body>
+</html>
